@@ -1,0 +1,10 @@
+﻿opencv-python
+pyqt5
+numpy
+ultralytics
+mediapipe
+filterpy
+office365-rest-python-client
+python-dotenv
+requests
+sqlite-utils
