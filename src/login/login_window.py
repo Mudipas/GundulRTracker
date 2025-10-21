@@ -3,28 +3,29 @@ from PyQt5.QtWidgets import (
     QApplication, QWidget, QLabel, QLineEdit, QPushButton, QVBoxLayout,
     QHBoxLayout, QRadioButton, QMessageBox
 )
-from PyQt5.QtGui import QFont, QIcon
+from PyQt5.QtGui import QFont
 from PyQt5.QtCore import Qt
 from login.login_logic import LoginLogic
+from menus.menu_dashboard import DashboardWindow   # 👉 Import dashboard
 
 
 class LoginWindow(QWidget):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("DoorLock Detection System - Login")
+        self.setWindowTitle("Dan Liris Gundul Tracker - Login")
         self.setFixedSize(420, 520)
 
-        # Load StyleSheet
+        # Load stylesheet
         with open("src/login/login_style.qss", "r") as f:
             self.setStyleSheet(f.read())
 
-        # Inisialisasi logika
+        # Inisialisasi logika login
         self.logic = LoginLogic()
 
         # ====== UI ELEMENTS ======
         self.title_label = QLabel("Dan Liris Gundul Tracker")
         self.title_label.setAlignment(Qt.AlignCenter)
-        self.title_label.setFont(QFont("Segoe UI", 18, QFont.Bold))
+        self.title_label.setFont(QFont("Segoe UI", 20, QFont.Bold))
         self.title_label.setObjectName("titleLabel")
 
         # Username
@@ -58,7 +59,7 @@ class LoginWindow(QWidget):
         self.login_button = QPushButton("Login")
         self.login_button.clicked.connect(self.handle_login)
 
-        # Label status
+        # Label status / pesan notifikasi
         self.message_label = QLabel("")
         self.message_label.setAlignment(Qt.AlignCenter)
         self.message_label.setObjectName("messageLabel")
@@ -76,7 +77,7 @@ class LoginWindow(QWidget):
         layout.addStretch()
         self.setLayout(layout)
 
-    # ====== FUNGSI ======
+    # ====== Fungsi untuk show/hide password ======
     def toggle_password(self):
         """Show / hide password."""
         if self.toggle_button.isChecked():
@@ -86,11 +87,12 @@ class LoginWindow(QWidget):
             self.password_input.setEchoMode(QLineEdit.Password)
             self.toggle_button.setText("👁️")
 
+    # ====== Fungsi untuk proses login ======
     def handle_login(self):
         username = self.username_input.text().strip()
         password = self.password_input.text().strip()
 
-        # === Validasi Input Kosong ===
+        # === Validasi input kosong ===
         if not username or not password:
             self.message_label.setText("⚠️ Mohon mengisi User Name atau Password")
             self.message_label.setStyleSheet("color: #fbbf24; font-size: 13px;")
@@ -102,16 +104,23 @@ class LoginWindow(QWidget):
             if status:
                 self.message_label.setText("✅ Login Success - Local Mode")
                 self.message_label.setStyleSheet("color: #22c55e; font-size: 13px;")
+
+                # === Buka Dashboard & Tutup Login ===
+                self.dashboard = DashboardWindow(username=username if username else "Admin")
+                self.dashboard.show()
+                self.close()
+
             else:
                 self.message_label.setText("❌ Username atau password salah.")
                 self.message_label.setStyleSheet("color: #ef4444; font-size: 13px;")
 
-        # === Mode SharePoint (disable) ===
+        # === Mode SharePoint (belum aktif) ===
         else:
             self.message_label.setText("⚠️ Mode SharePoint belum diaktifkan.")
             self.message_label.setStyleSheet("color: #60a5fa; font-size: 13px;")
 
 
+# ====== Menjalankan file langsung ======
 if __name__ == "__main__":
     app = QApplication(sys.argv)
     window = LoginWindow()

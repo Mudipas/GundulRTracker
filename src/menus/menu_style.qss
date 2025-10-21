@@ -1,0 +1,100 @@
+/* Root theme switch via dynamic property appTheme (light/dark) */
+
+/* ---- Sidebar ---- */
+#sidebar {
+    background-color: #0b1b4a; /* biru tua (light mode) */
+    border-right: 1px solid rgba(0,0,0,0.1);
+}
+
+*[appTheme="dark"] #sidebar {
+    background-color: #3b82f6; /* biru muda (dark mode navbar) */
+}
+
+/* Sidebar texts */
+#sideTitle {
+    color: #e5efff;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+#toggleBtn {
+    background: rgba(255,255,255,0.08);
+    color: #e5efff;
+    border: none;
+    border-radius: 8px;
+    padding: 0 10px;
+}
+#toggleBtn:hover { background: rgba(255,255,255,0.15); }
+
+/* Menu list */
+#menuList {
+    background: transparent;
+    color: #e5efff;
+    border: none;
+}
+#menuList::item {
+    padding: 8px 10px;
+    border-radius: 8px;
+}
+#menuList::item:selected {
+    background: rgba(255,255,255,0.18);
+}
+#menuList::item:hover {
+    background: rgba(255,255,255,0.12);
+}
+
+/* ---- Topbar ---- */
+#topbar {
+    background: transparent;
+    border-bottom: 1px solid rgba(0,0,0,0.06);
+}
+*[appTheme="dark"] #topbar {
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+#topTitle {
+    color: #0b1b4a;
+}
+*[appTheme="dark"] #topTitle {
+    color: #eaf2ff;
+}
+
+/* Light/Dark tiny buttons */
+QPushButton {
+    border: none;
+}
+QPushButton:hover { opacity: 0.85; }
+
+/* ---- Main ---- */
+#main {
+    background: #ffffff; /* background putih (light mode) */
+}
+*[appTheme="dark"] #main {
+    background: #0f172a; /* dark content bg */
+}
+
+/* Pages */
+#page { background: transparent; }
+
+/* Home Greeting */
+#greet {
+    color: #0b1b4a;
+}
+*[appTheme="dark"] #greet {
+    color: #eaf2ff;
+}
+
+#sub {
+    color: #64748b;
+}
+*[appTheme="dark"] #sub {
+    color: #93a5c7;
+}
+
+#desc, #devtitle {
+    color: #0b1b4a;
+}
+*[appTheme="dark"] #desc,
+*[appTheme="dark"] #devtitle {
+    color: #eaf2ff;
+}
