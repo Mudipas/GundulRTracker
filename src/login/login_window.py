@@ -22,9 +22,9 @@ class LoginWindow(QWidget):
         self.logic = LoginLogic()
 
         # ====== UI ELEMENTS ======
-        self.title_label = QLabel("LOGIN ADMIN")
+        self.title_label = QLabel("Dan Liris Gundul Tracker")
         self.title_label.setAlignment(Qt.AlignCenter)
-        self.title_label.setFont(QFont("Segoe UI", 20, QFont.Bold))
+        self.title_label.setFont(QFont("Segoe UI", 18, QFont.Bold))
         self.title_label.setObjectName("titleLabel")
 
         # Username
@@ -90,16 +90,26 @@ class LoginWindow(QWidget):
         username = self.username_input.text().strip()
         password = self.password_input.text().strip()
 
+        # === Validasi Input Kosong ===
+        if not username or not password:
+            self.message_label.setText("⚠️ Mohon mengisi User Name atau Password")
+            self.message_label.setStyleSheet("color: #fbbf24; font-size: 13px;")
+            return
+
+        # === Mode Local (default) ===
         if self.local_radio.isChecked():
             status = self.logic.authenticate_local(username, password)
             if status:
                 self.message_label.setText("✅ Login Success - Local Mode")
-                QMessageBox.information(self, "Success", "Login berhasil! Data disimpan ke log lokal.")
+                self.message_label.setStyleSheet("color: #22c55e; font-size: 13px;")
             else:
                 self.message_label.setText("❌ Username atau password salah.")
-                QMessageBox.warning(self, "Failed", "Login gagal. Periksa kembali username/password.")
+                self.message_label.setStyleSheet("color: #ef4444; font-size: 13px;")
+
+        # === Mode SharePoint (disable) ===
         else:
-            QMessageBox.warning(self, "Disabled", "Mode SharePoint belum diaktifkan.")
+            self.message_label.setText("⚠️ Mode SharePoint belum diaktifkan.")
+            self.message_label.setStyleSheet("color: #60a5fa; font-size: 13px;")
 
 
 if __name__ == "__main__":
