@@ -1,0 +1,41 @@
+#splashContainer {
+    background-color: qlineargradient(
+        spread:pad, x1:0, y1:0, x2:1, y2:1,
+        stop:0 #0f172a, stop:1 #1e3a8a
+    );
+    border-radius: 16px;
+    border: 1px solid rgba(255,255,255,0.06);
+}
+
+#title {
+    color: #e2e8f0;
+    font-family: 'Segoe UI';
+    font-size: 18px;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+}
+
+#subtitle {
+    color: #93c5fd;
+    font-size: 12px;
+}
+
+#progress {
+    color: #e2e8f0;
+    font-size: 12px;
+}
+
+/* Progress bar */
+QProgressBar#loaderBar {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 10px;
+    text-align: center;
+    padding: 4px;
+    color: #e2e8f0;
+    font-weight: 600;
+}
+QProgressBar#loaderBar::chunk {
+    /* warna chunk diisi dinamis dari Python */
+    border-radius: 8px;
+}

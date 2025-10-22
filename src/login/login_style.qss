@@ -38,8 +38,34 @@ QRadioButton {
     color: #e2e8f0;
 }
 
+/* Panel header (hanya untuk logo) */
+#headerPanel {
+    background-color: qlineargradient(
+        spread:pad, x1:0, y1:0, x2:1, y2:1,
+        stop:0 #0b1736, stop:1 #163a7a
+    );
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.06);
+}
+
+
+/* Judul: BESAR, tanpa background */
 QLabel#titleLabel {
-    color: #93c5fd;
+    background: transparent;
+    color: #dce8ff;
+    font-family: "Segoe UI";
+    font-weight: 800;
+    font-size: 24px;      /* naikkan 24–26 sesuai selera */
+    letter-spacing: 0.3px;
+    padding: 0px;
+    margin: 0px;
+    qproperty-alignment: AlignCenter;
+}
+
+/* (opsional) Glow lembut di logo */
+QLabel#logoLabel {
+    background: transparent;
+    qproperty-alignment: AlignCenter;
 }
 
 QLabel#messageLabel {
