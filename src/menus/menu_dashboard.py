@@ -1,3 +1,5 @@
+# Tambahkan di import paling atas:
+from pathlib import Path
 import sys
 from datetime import datetime
 from PyQt5.QtCore import Qt, QSize, QTimer
@@ -22,10 +24,13 @@ class DashboardWindow(QWidget):
         self.setWindowTitle("Dan Liris Gundul Tracker - Dashboard")
         self.resize(1100, 700)
 
-        # Stylesheet
-        with open("src/menus/menu_style.qss", "r") as f:
-            self.setStyleSheet(f.read())
-
+        # === Load stylesheet TANPA hardcode path ===
+        here = Path(__file__).resolve().parent              # .../src/menus
+        qss_path = here / "menu_style.qss"                  # .../src/menus/menu_style.qss
+        if qss_path.exists():
+            with qss_path.open("r", encoding="utf-8") as f:
+                self.setStyleSheet(f.read())
+                
         # === Root layout ===
         root = QHBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
