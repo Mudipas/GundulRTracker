@@ -8,6 +8,8 @@ from PyQt5.QtWidgets import (
     QWidget, QHBoxLayout, QVBoxLayout, QPushButton, QLabel, QListWidget,
     QListWidgetItem, QStackedWidget, QFrame, QApplication
 )
+from menus.tracking_dashboard.tracking_dashboard import TrackingDashboard
+
 
 # Utility kecil untuk ikon teks (placeholder)
 def mini_icon(txt="•"):
@@ -115,7 +117,9 @@ class DashboardWindow(QWidget):
 
         # Pages content
         self.page_home = self.build_home_page()
-        self.page_tracking = self.build_dev_page("Tracking")
+        # self.page_tracking = self.build_dev_page("Tracking")
+        self.page_tracking = TrackingDashboard()
+
         self.page_report = self.build_dev_page("Report")
         self.page_setting = self.build_dev_page("Setting")
 
