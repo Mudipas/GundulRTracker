@@ -1,37 +1,36 @@
-from pathlib import Path
+from PyQt5.QtWidgets import QDialog, QVBoxLayout, QLabel, QPushButton, QComboBox, QLineEdit, QScrollArea, QWidget, QHBoxLayout, QMessageBox
 from PyQt5.QtCore import Qt, pyqtSignal
 from PyQt5.QtGui import QFont
-from PyQt5.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QWidget,
-    QComboBox, QLineEdit, QScrollArea, QMessageBox
-)
 import cv2
-
+from .camera_utils import convert_to_qimage, get_local_camera_list
+from pathlib import Path
+from .camera_feed import CameraFeedWidget
 
 class CameraManagerDialog(QDialog):
-    """
-    Popup untuk mengelola daftar kamera sebelum membuka feed.
-    - Deteksi kamera lokal (index 0..4)
-    - Tambah kamera manual (lokal via index, atau IP via URL RTSP/HTTP)
-    - Save → mengirim list kamera ke pemanggil (via .result_cameras)
-    """
-
-    # (opsional) Sinyal jika ingin dipakai event-driven
     camerasSaved = pyqtSignal(list)
+    # Variabel global untuk menyimpan window feed
+    feed_window = None
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle("Camera Manager")
-        self.setModal(True)  # tetap popup, tidak menutup dashboard
+        self.setModal(True)
         self.resize(520, 420)
 
-        self.result_cameras = []   # akan diisi saat Save: list of dict
+        self.result_cameras = []
 
-        # ====== UI ======
+        # --- Load QSS for styling ---
+        qss_path = Path(__file__).parent / "camera_manager.qss"  # Assuming camera_manager.qss is in the same directory
+        if qss_path.exists():
+            with open(qss_path, "r") as f:
+                self.setStyleSheet(f.read())  # Applying stylesheet from QSS file
+
+        # Main layout
         root = QVBoxLayout(self)
         root.setContentsMargins(16, 16, 16, 16)
         root.setSpacing(12)
 
+        # Title
         title = QLabel("📷 Camera Manager")
         title.setFont(QFont("Segoe UI", 14, QFont.Bold))
         root.addWidget(title)
@@ -40,7 +39,7 @@ class CameraManagerDialog(QDialog):
         subtitle.setWordWrap(True)
         root.addWidget(subtitle)
 
-        # Area scroll untuk daftar baris kamera
+        # Scroll Area
         self.scroll_area = QScrollArea()
         self.scroll_area.setWidgetResizable(True)
         root.addWidget(self.scroll_area, 1)
@@ -51,41 +50,35 @@ class CameraManagerDialog(QDialog):
         self.list_layout.setSpacing(8)
         self.scroll_area.setWidget(self.list_container)
 
-        # Tombol add row
+        # Add Camera Button
         btn_add = QPushButton("＋  Add Camera")
         btn_add.setCursor(Qt.PointingHandCursor)
+        btn_add.setObjectName("btnAdd")  # Set objectName
         btn_add.clicked.connect(self._add_camera_row)
         root.addWidget(btn_add)
 
-        # Baris tombol aksi
+         # Actions (Save, Close)
         actions = QHBoxLayout()
         actions.addStretch()
         self.btn_save = QPushButton("Save")
-        self.btn_close = QPushButton("Close")
+        self.btn_save.setObjectName("btnSave")  # Set objectName for styling
         self.btn_save.clicked.connect(self._handle_save)
+        self.btn_close = QPushButton("Close")
+        self.btn_close.setObjectName("btnClose")  # Set objectName for styling
         self.btn_close.clicked.connect(self.reject)
         actions.addWidget(self.btn_save)
         actions.addWidget(self.btn_close)
         root.addLayout(actions)
 
-        # === isi awal: deteksi kamera lokal ===
+        # Detect local cameras and show them
         detected = self._detect_local_cameras(max_test=5)
         if detected:
-            # Tambahkan satu row per kamera terdeteksi (default: local index)
             for cam in detected:
                 self._add_camera_row(prefill_type="local", prefill_value=str(cam["index"]), label_hint=cam["name"])
         else:
-            # Minimal satu baris placeholder
             self._add_camera_row(prefill_type="local", prefill_value="0", label_hint="Laptop/USB Camera")
 
-    # ====== Helpers UI ======
     def _add_camera_row(self, prefill_type="local", prefill_value="", label_hint=""):
-        """
-        Tambah satu baris kamera:
-        - Dropdown tipe: local/ip
-        - Input: untuk local → index (0,1,2,...) ; untuk ip → URL RTSP/HTTP
-        - Label hint di kanan untuk info singkat
-        """
         row = QWidget()
         h = QHBoxLayout(row)
         h.setContentsMargins(0, 0, 0, 0)
@@ -102,7 +95,6 @@ class CameraManagerDialog(QDialog):
             inp.setPlaceholderText("rtsp://... atau http://...")
         inp.setText(prefill_value)
 
-        # Saat tipe diganti, placeholder ikut berubah
         def on_type_changed(ix):
             t = cb_type.currentText().lower()
             if t == "local":
@@ -135,19 +127,11 @@ class CameraManagerDialog(QDialog):
         self.list_layout.addWidget(row)
 
     def _collect_rows(self):
-        """
-        Kumpulkan data dari setiap row menjadi list of dict:
-        [
-          {"type": "local", "id": 0, "name": "Camera 0"},
-          {"type": "ip", "id": "rtsp://x.x.x.x/live", "name": "CCTV IT Room"},
-        ]
-        """
         items = []
         for i in range(self.list_layout.count()):
             row = self.list_layout.itemAt(i).widget()
             if not row:
                 continue
-            # Ambil child widget
             cb_type = row.findChildren(QComboBox)[0]
             inp = row.findChildren(QLineEdit)[0]
             lbl = row.findChildren(QLabel)[0]
@@ -155,11 +139,9 @@ class CameraManagerDialog(QDialog):
             t = cb_type.currentText().lower().strip()
             v = inp.text().strip()
             if not v:
-                # lewati baris kosong
                 continue
 
             if t == "local":
-                # pastikan integer
                 try:
                     idx = int(v)
                 except ValueError:
@@ -167,14 +149,12 @@ class CameraManagerDialog(QDialog):
                     return None
                 items.append({"type": "local", "id": idx, "name": lbl.text() or f"Camera {idx}"})
             else:
-                # ip
                 if not (v.startswith("rtsp://") or v.startswith("http://") or v.startswith("https://")):
                     QMessageBox.warning(self, "Input salah", f"URL kamera IP harus diawali rtsp:// atau http(s):// (baris {i+1}).")
                     return None
                 items.append({"type": "ip", "id": v, "name": lbl.text() or "IP Camera"})
         return items
 
-    # ====== Actions ======
     def _handle_save(self):
         items = self._collect_rows()
         if items is None:
@@ -184,21 +164,35 @@ class CameraManagerDialog(QDialog):
             return
 
         self.result_cameras = items
-        # emit signal (opsional, jika ingin subscribe dari pemanggil)
         self.camerasSaved.emit(items)
-        self.accept()  # tutup dialog dengan status OK
+        self.open_camera_feed(items)  # Call open camera feed before closing the dialog
+        self.accept()  # Close dialog with OK status
 
-    # ====== Detection ======
+    def open_camera_feed(self, cameras):
+        # Pastikan kita mendapatkan data kamera yang benar
+        if not cameras:
+            QMessageBox.warning(self, "No Cameras", "Tidak ada kamera yang dipilih!")
+            return
+
+        # Tutup window feed sebelumnya jika ada
+        if CameraManagerDialog.feed_window:
+            CameraManagerDialog.feed_window.close()
+
+        # Buat window feed sebagai variabel kelas agar tidak ikut ter-close
+        CameraManagerDialog.feed_window = CameraFeedWidget(cameras, parent=None)
+        CameraManagerDialog.feed_window.setAttribute(Qt.WA_DeleteOnClose, False)  # Jangan auto-delete
+        CameraManagerDialog.feed_window.show()  # Memanggil show() untuk menampilkan window
+        print("Membuka jendela kamera dengan kamera:", cameras)
+
+        # Cek apakah jendela muncul dengan benar
+        if not CameraManagerDialog.feed_window.isVisible():
+            print("Jendela kamera tidak tampil!")
+
     def _detect_local_cameras(self, max_test=5):
-        """
-        Coba buka kamera 0..max_test-1. Yang berhasil → masuk daftar.
-        Note: CAP_DSHOW membantu di Windows agar lebih cepat.
-        """
         found = []
         for idx in range(max_test):
             cap = cv2.VideoCapture(idx, cv2.CAP_DSHOW)
-            if cap is not None and cap.isOpened():
-                # Coba ambil satu frame cepat
+            if cap.isOpened():
                 ok, _ = cap.read()
                 cap.release()
                 if ok:
