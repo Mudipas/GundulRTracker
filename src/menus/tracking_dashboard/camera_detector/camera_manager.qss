@@ -1,0 +1,128 @@
+/* Background dan panel utama */
+QDialog {
+    background-color: #2c3e50;  /* abu-abu tua */
+    border-radius: 10px;
+    color: white;
+}
+
+/* Title untuk Camera Manager */
+QLabel {
+    font-family: "Segoe UI", sans-serif;
+    font-size: 14px;
+    color: #ffffff;
+    font-weight: bold;
+}
+
+/* Subtitle dan Text */
+QLabel#subtitle {
+    font-size: 12px;
+    color: #B8D9F2;  /* Biru muda */
+    font-weight: normal;
+}
+
+/* Scroll Area untuk kamera */
+QScrollArea {
+    border-radius: 8px;
+    background-color: #34495e;  /* abu-abu sedang */
+    padding: 12px;
+}
+
+/* Tombol Add Camera */
+QPushButton#btnAdd {
+    background-color: #2563eb;  /* Biru muda */
+    color: white;
+    padding: 10px 20px;
+    font-size: 14px;
+    border-radius: 8px;
+    font-weight: bold;
+    border: none;
+    cursor: pointer;
+}
+
+/* Tombol Add Camera on Hover */
+QPushButton#btnAdd:hover {
+    background-color: #1d4ed8;  /* Biru tua */
+}
+
+/* Tombol Save */
+QPushButton#btnSave {
+    background-color: #22c55e;  /* Hijau muda */
+    color: white;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: bold;
+    border: none;
+    cursor: pointer;
+}
+
+/* Tombol Save on Hover */
+QPushButton#btnSave:hover {
+    background-color: #16a34a;  /* Hijau tua */
+}
+
+/* Tombol Close */
+QPushButton#btnClose {
+    background-color: #e11d48;  /* Merah */
+    color: white;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: bold;
+    border: none;
+    cursor: pointer;
+}
+
+/* Tombol Close on Hover */
+QPushButton#btnClose:hover {
+    background-color: #9b1c35;  /* Merah tua */
+}
+
+/* Untuk baris camera */
+QWidget {
+    background-color: #34495e;  /* abu-abu sedang */
+    border-radius: 8px;
+    margin-bottom: 12px;
+}
+
+/* Dropdown (ComboBox) */
+QComboBox {
+    background-color: #1f2937;  /* Biru gelap */
+    color: white;
+    padding: 8px;
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+/* Text Field (QLineEdit) */
+QLineEdit {
+    background-color: #1f2937;  /* Biru gelap */
+    color: white;
+    padding: 8px;
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+/* Placeholder Text di input */
+QLineEdit::placeholder {
+    color: #f7f9fdff;  /* Putih terang */
+}
+
+/* Tombol Remove Kamera */
+QPushButton {
+    background-color: #dc2626;  /* Merah */
+    color: white;
+    font-size: 14px;
+    border-radius: 50%;
+    padding: 6px;
+}
+
+/* Tombol Remove Kamera on Hover */
+QPushButton:hover {
+    background-color: #ef4444;  /* Merah terang */
+}
+
+/* Set style pada label di kanan setiap baris kamera */
+QLabel {
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: normal;
+}
