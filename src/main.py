@@ -7,7 +7,32 @@
 #     window = LoginWindow()
 #     window.show()
 #     sys.exit(app.exec_())
-import sys, os
+
+# Set environment variables sebelum import cv2 untuk menghindari obsensor error
+import os
+import sys
+import contextlib
+import io
+
+os.environ['OPENCV_VIDEOIO_PRIORITY_LIST'] = 'MSMF,DSHOW'
+os.environ['OPENCV_LOG_LEVEL'] = 'ERROR'
+
+# Suppress stderr untuk memblokir obsensor error yang masih lolos
+class StderrFilter:
+    def __init__(self):
+        self.original_stderr = sys.stderr
+        
+    def write(self, text):
+        # Filter out obsensor errors
+        if 'obsensor_uvc_stream_channel.cpp' not in text and 'Camera index out of range' not in text:
+            self.original_stderr.write(text)
+            
+    def flush(self):
+        self.original_stderr.flush()
+
+# Aktifkan filter stderr
+sys.stderr = StderrFilter()
+
 from PyQt5.QtWidgets import QApplication
 from PyQt5.QtCore import QTimer
 from loader.splash_screen import SplashScreen

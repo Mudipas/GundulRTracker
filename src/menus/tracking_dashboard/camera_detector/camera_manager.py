@@ -2,6 +2,8 @@ from PyQt5.QtWidgets import QDialog, QVBoxLayout, QLabel, QPushButton, QComboBox
 from PyQt5.QtCore import Qt, pyqtSignal
 from PyQt5.QtGui import QFont
 import cv2
+import re
+import os
 from .camera_utils import convert_to_qimage, get_local_camera_list
 from pathlib import Path
 from .camera_feed import CameraFeedWidget
@@ -16,6 +18,15 @@ class CameraManagerDialog(QDialog):
         self.setWindowTitle("Camera Manager")
         self.setModal(True)
         self.resize(520, 420)
+
+        # Disable obsensor backend untuk menghindari error "Camera index out of range"
+        os.environ['OPENCV_VIDEOIO_PRIORITY_LIST'] = 'MSMF,DSHOW'
+        
+        # Kurangi spam warning dari OpenCV (DSHOW) dengan menurunkan log level
+        try:
+            cv2.utils.logging.setLogLevel(cv2.utils.logging.LOG_LEVEL_ERROR)
+        except Exception:
+            pass  # Abaikan jika versi OpenCV tidak mendukung
 
         self.result_cameras = []
 
@@ -54,7 +65,9 @@ class CameraManagerDialog(QDialog):
         btn_add = QPushButton("＋  Add Camera")
         btn_add.setCursor(Qt.PointingHandCursor)
         btn_add.setObjectName("btnAdd")  # Set objectName
-        btn_add.clicked.connect(self._add_camera_row)
+        # Pastikan tombol Add memanggil fungsi dengan parameter default yang aman.
+        # Gunakan lambda tanpa argumen agar tidak meneruskan 'checked' bool.
+        btn_add.clicked.connect(lambda: self._add_camera_row(prefill_type="ip", prefill_value="", label_hint="IP Camera"))
         root.addWidget(btn_add)
 
          # Actions (Save, Close)
@@ -71,14 +84,14 @@ class CameraManagerDialog(QDialog):
         root.addLayout(actions)
 
         # Detect local cameras and show them
-        detected = self._detect_local_cameras(max_test=5)
+        detected = self._detect_local_cameras(max_test=2)  # Kurangi dari 5 ke 2
         if detected:
             for cam in detected:
                 self._add_camera_row(prefill_type="local", prefill_value=str(cam["index"]), label_hint=cam["name"])
         else:
             self._add_camera_row(prefill_type="local", prefill_value="0", label_hint="Laptop/USB Camera")
 
-    def _add_camera_row(self, prefill_type="local", prefill_value="", label_hint=""):
+    def _add_camera_row(self, prefill_type="local", prefill_value="", label_hint="", *args, **kwargs):
         row = QWidget()
         h = QHBoxLayout(row)
         h.setContentsMargins(0, 0, 0, 0)
@@ -92,7 +105,7 @@ class CameraManagerDialog(QDialog):
         if prefill_type == "local":
             inp.setPlaceholderText("Index (mis. 0 / 1 / 2)")
         else:
-            inp.setPlaceholderText("rtsp://... atau http://...")
+            inp.setPlaceholderText("rtsp://user:pass@host:port/Path")
         inp.setText(prefill_value)
 
         def on_type_changed(ix):
@@ -100,7 +113,7 @@ class CameraManagerDialog(QDialog):
             if t == "local":
                 inp.setPlaceholderText("Index (mis. 0 / 1 / 2)")
             else:
-                inp.setPlaceholderText("rtsp://... atau http://...")
+                inp.setPlaceholderText("rtsp://user:pass@host:port/Path")
 
         cb_type.currentIndexChanged.connect(on_type_changed)
         cb_type.setCurrentText(prefill_type)
@@ -109,6 +122,9 @@ class CameraManagerDialog(QDialog):
         lbl_hint.setStyleSheet("color: #64748b;")
         lbl_hint.setMinimumWidth(140)
 
+        btn_test = QPushButton("Test")
+        btn_test.setFixedWidth(50)
+        btn_test.setCursor(Qt.PointingHandCursor)
         btn_remove = QPushButton("✖")
         btn_remove.setFixedWidth(28)
         btn_remove.setCursor(Qt.PointingHandCursor)
@@ -117,14 +133,32 @@ class CameraManagerDialog(QDialog):
             row.setParent(None)
             row.deleteLater()
 
+        def do_test():
+            url = inp.text().strip()
+            t = cb_type.currentText().lower().strip()
+            if t != 'ip':
+                QMessageBox.information(self, "Test Kamera", "Test hanya untuk kamera IP/RTSP.")
+                return
+            if not self._is_valid_rtsp(url):
+                QMessageBox.warning(self, "Format Salah", "URL RTSP tidak valid.")
+                return
+            ok, msg = self._test_ip_camera(url)
+            if ok:
+                QMessageBox.information(self, "Koneksi Berhasil", f"Berhasil membuka stream: {url}")
+            else:
+                QMessageBox.warning(self, "Gagal", f"Tidak bisa membuka stream: {msg}")
+
+        btn_test.clicked.connect(do_test)
         btn_remove.clicked.connect(remove_row)
 
         h.addWidget(cb_type)
         h.addWidget(inp, 1)
         h.addWidget(lbl_hint)
+        h.addWidget(btn_test)
         h.addWidget(btn_remove)
 
         self.list_layout.addWidget(row)
+        return row
 
     def _collect_rows(self):
         items = []
@@ -137,7 +171,8 @@ class CameraManagerDialog(QDialog):
             lbl = row.findChildren(QLabel)[0]
 
             t = cb_type.currentText().lower().strip()
-            v = inp.text().strip()
+            raw_v = inp.text().strip()
+            v = self._sanitize_url(raw_v)
             if not v:
                 continue
 
@@ -149,11 +184,44 @@ class CameraManagerDialog(QDialog):
                     return None
                 items.append({"type": "local", "id": idx, "name": lbl.text() or f"Camera {idx}"})
             else:
-                if not (v.startswith("rtsp://") or v.startswith("http://") or v.startswith("https://")):
+                # Validasi RTSP/IP
+                if v.startswith('rtsp://'):
+                    if not self._is_valid_rtsp(v):
+                        QMessageBox.warning(self, "Format RTSP salah", f"Gunakan format rtsp://user:pass@host:port/path (baris {i+1}).")
+                        return None
+                elif not (v.startswith("http://") or v.startswith("https://")):
                     QMessageBox.warning(self, "Input salah", f"URL kamera IP harus diawali rtsp:// atau http(s):// (baris {i+1}).")
                     return None
                 items.append({"type": "ip", "id": v, "name": lbl.text() or "IP Camera"})
         return items
+
+    def _sanitize_url(self, url: str) -> str:
+        # Hilangkan trailing quote double atau single dan komentar inline setelah spasi
+        # Contoh: rtsp://..." #CCTV -> rtsp://...
+        cleaned = url.split()  # pisah di spasi, ambil segmen pertama (sebelum komentar)
+        if not cleaned:
+            return ''
+        first = cleaned[0]
+        # Hapus kutip di ujung
+        if first.endswith('"') or first.endswith("'"):
+            first = first[:-1]
+        return first
+
+    def _is_valid_rtsp(self, url: str) -> bool:
+        # Pola fleksibel: user:pass opsional, port opsional, path wajib
+        # rtsp://[user:pass@]host[:port]/path
+        pattern = r"^rtsp://(?:(?:[A-Za-z0-9._-]+:[^@]+)@)?[A-Za-z0-9_.-]+(?::\d+)?/.+"  # longgar tapi fungsional
+        return re.match(pattern, url) is not None
+
+    def _test_ip_camera(self, url: str):
+        cap = cv2.VideoCapture(url)
+        if not cap.isOpened():
+            return False, "capture not opened"
+        ret, frame = cap.read()
+        cap.release()
+        if not ret or frame is None:
+            return False, "no frame"
+        return True, "ok"
 
     def _handle_save(self):
         items = self._collect_rows()
@@ -191,10 +259,20 @@ class CameraManagerDialog(QDialog):
     def _detect_local_cameras(self, max_test=5):
         found = []
         for idx in range(max_test):
-            cap = cv2.VideoCapture(idx, cv2.CAP_DSHOW)
-            if cap.isOpened():
-                ok, _ = cap.read()
-                cap.release()
-                if ok:
-                    found.append({"index": idx, "name": f"Local Camera #{idx}"})
+            try:
+                os.environ["OPENCV_VIDEOIO_PRIORITY_LIST"] = "MSMF,DSHOW"
+                cv2.utils.logging.setLogLevel(cv2.utils.logging.LOG_LEVEL_ERROR)
+                # Coba MSMF dulu (Windows modern), lalu default
+                cap = cv2.VideoCapture(idx, cv2.CAP_MSMF)
+                if not cap.isOpened():
+                    cap.release()
+                    continue
+                if cap.isOpened():
+                    ok, _ = cap.read()
+                    cap.release()
+                    if ok:
+                        found.append({"index": idx, "name": f"Local Camera #{idx}"})
+            except Exception:
+                # Suppress semua error termasuk obsensor
+                pass
         return found

@@ -36,7 +36,6 @@ QPushButton#btnAdd {
     border-radius: 8px;
     font-weight: bold;
     border: none;
-    cursor: pointer;
 }
 
 /* Tombol Add Camera on Hover */
@@ -52,7 +51,6 @@ QPushButton#btnSave {
     border-radius: 8px;
     font-weight: bold;
     border: none;
-    cursor: pointer;
 }
 
 /* Tombol Save on Hover */
@@ -68,7 +66,6 @@ QPushButton#btnClose {
     border-radius: 8px;
     font-weight: bold;
     border: none;
-    cursor: pointer;
 }
 
 /* Tombol Close on Hover */

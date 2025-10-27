@@ -37,9 +37,11 @@ class CameraFeedWidget(QWidget):
                     cam_index = int(cam_id)
                 except (ValueError, TypeError):
                     cam_index = 0
-                capture = cv2.VideoCapture(cam_index)
+                # Coba MSMF dulu, lalu default
+                capture = cv2.VideoCapture(cam_index, cv2.CAP_MSMF)
                 if not capture.isOpened():
-                    capture = cv2.VideoCapture(cam_index, cv2.CAP_MSMF)
+                    capture.release()
+                    capture = cv2.VideoCapture(cam_index)
             else:
                 capture = cv2.VideoCapture(str(cam_id))
 
